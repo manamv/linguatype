@@ -1,5 +1,9 @@
+export type TopicCategory = 'grammar' | 'vocabulary'
+
 export interface GrammarTopic {
   id: string
+  code?: string
+  category?: TopicCategory
   title: string
   level: string
   description: string
@@ -15,6 +19,8 @@ export interface SentenceItem {
 
 export interface LessonData {
   id: string
+  code?: string
+  category?: TopicCategory
   title: string
   level: string
   description: string
@@ -114,4 +120,142 @@ export interface Achievement {
   unlockedAt?: string
   progress?: number
   maxProgress?: number
+}
+
+// ----------------- STUDY CATALOG v1.2.0 -----------------
+
+export interface GuideStructureItem {
+  label: string
+  formula: string
+  note: string
+}
+
+export interface GuideExampleItem {
+  en: string
+  ru: string
+  highlight: string
+  note: string
+}
+
+export interface GuideMistakeItem {
+  wrong: string
+  right: string
+  why: string
+}
+
+export interface TopicGuide {
+  summary: string
+  whenToUse: string[]
+  structure: GuideStructureItem[]
+  examples: GuideExampleItem[]
+  commonMistakes: GuideMistakeItem[]
+  proTip: string
+}
+
+export interface CheatFormulaItem {
+  tag: string
+  pattern: string
+}
+
+export interface CheatMiniExample {
+  en: string
+  ru: string
+}
+
+export interface TopicCheatSheet {
+  oneLiner: string
+  formulas: CheatFormulaItem[]
+  signalWords: string[]
+  miniExamples: CheatMiniExample[]
+  watchOut: string
+  confusionTags: string[]
+}
+
+export interface TopicVocabWord {
+  id: string
+  word: string
+  translation: string
+  phonetic: string
+  partOfSpeech: string
+  contextEn: string
+  contextRu: string
+}
+
+export interface TopicVocabPhrase {
+  id: string
+  phraseEn: string
+  phraseRu: string
+  targetWord: string
+}
+
+export interface TopicVocabPack {
+  words: TopicVocabWord[]
+  phrases: TopicVocabPhrase[]
+}
+
+export interface TopicStudy {
+  topicId: string
+  guide: TopicGuide
+  cheatSheet: TopicCheatSheet
+  vocabPack: TopicVocabPack
+}
+
+export interface ExpressionItem {
+  id: string
+  expression: string
+  translation: string
+  literalMeaning: string
+  phonetic: string
+  usageNote: string
+  phraseEn: string
+  phraseRu: string
+  targetWord: string
+}
+
+export interface ExpressionPack {
+  id: string
+  title: string
+  subtitle: string
+  level: string
+  icon: string
+  cheatSummary: string
+  expressions: ExpressionItem[]
+}
+
+export interface StudyCatalogTopic {
+  id: string
+  code: string
+  category: TopicCategory
+  title: string
+  level: string
+  description: string
+  sentences: SentenceItem[]
+}
+
+export interface StudyCatalog {
+  version: string
+  topics: StudyCatalogTopic[]
+  topicStudies: Record<string, TopicStudy>
+  expressionPacks: ExpressionPack[]
+}
+
+export type WordMasteryStatus = 'learning' | 'almost' | 'known'
+
+export interface MemorizerCardItem {
+  id: string
+  word: string
+  translation: string
+  phonetic: string
+  partOfSpeech: string
+  contextEn: string
+  contextRu: string
+  literalMeaning?: string
+  usageNote?: string
+}
+
+export interface MemorizerPhraseItem {
+  id: string
+  phraseEn: string
+  phraseRu: string
+  targetWord: string
 }

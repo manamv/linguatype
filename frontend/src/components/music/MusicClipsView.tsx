@@ -44,6 +44,14 @@ import { AI_SONG_ANALYSES } from '../../data/songAiAnalysis'
 import { buildSongQuizQuestions } from '../../data/songQuiz'
 import { songProgressService, type SongBestRecord } from '../../services/songProgress'
 import { achievementsService } from '../../services/achievements'
+import {
+  KaraokeClock,
+  resolveKaraokePosition,
+  isTrustedYouTubeOrigin,
+  getSavedSongOffset,
+  saveSongOffset,
+  type KaraokePhase
+} from '../../services/karaokeSync'
 
 interface YTPlayerInstance {
   playVideo?: () => void
@@ -51,6 +59,7 @@ interface YTPlayerInstance {
   seekTo?: (seconds: number, allowSeekAhead?: boolean) => void
   getCurrentTime?: () => number
   getPlayerState?: () => number
+  getPlaybackRate?: () => number
   cueVideoById?: (videoId: string) => void
   loadVideoById?: (videoId: string) => void
   destroy?: () => void
@@ -85,6 +94,21 @@ interface MusicClipsViewProps {
 function extractYouTubeId(url: string): string {
   const match = url.match(/embed\/([a-zA-Z0-9_-]+)/)
   return match ? match[1] : '04854XqcfCY'
+}
+
+function formatClockDisplay(seconds: number): string {
+  const safe = Math.max(0, Number.isFinite(seconds) ? seconds : 0)
+  const mins = Math.floor(safe / 60)
+  const rem = safe - mins * 60
+  const remStr = rem < 10 ? `0${rem.toFixed(1)}` : rem.toFixed(1)
+  return `${mins}:${remStr}`
+}
+
+function formatLineBadgeTime(seconds: number): string {
+  const safe = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0))
+  const mins = Math.floor(safe / 60)
+  const secs = safe % 60
+  return `${mins}:${secs < 10 ? '0' : ''}${secs}`
 }
 
 // Precomputed deterministic snowflake specs (zero random re-renders, ultra-light CSS transform)
@@ -168,6 +192,7 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
       thumbnailUrl: string
       grammarFocus: string
       sentenceCount: number
+      subtitleCount?: number
     }>
   >([])
   const [selectedSongId, setSelectedSongId] = useState<string>('queen-champions')
@@ -189,14 +214,16 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
   const [songSearchQuery, setSongSearchQuery] = useState<string>('')
   const [isCatalogOpen, setIsCatalogOpen] = useState<boolean>(true)
 
-  // Real-time YouTube Clip Karaoke State (only updates on line/word changes -> 0 lag!)
+  // Real-time YouTube Clip Karaoke State (only updates on line/word/phase changes -> 0 lag!)
   const [isKaraokePlaying, setIsKaraokePlaying] = useState<boolean>(false)
   const [activeSubtitleId, setActiveSubtitleId] = useState<number>(1)
   const [activeWordIdx, setActiveWordIdx] = useState<number>(-1)
-  const [isInIntro, setIsInIntro] = useState<boolean>(false)
+  const [karaokePhase, setKaraokePhase] = useState<KaraokePhase>('intro')
+  const [showInterludeBanner, setShowInterludeBanner] = useState<boolean>(false)
   const [timingOffset, setTimingOffset] = useState<number>(0.0)
   const [syncFlashMsg, setSyncFlashMsg] = useState<string | null>(null)
   const [translateOnClick, setTranslateOnClick] = useState<boolean>(false)
+  const isInIntro = karaokePhase === 'intro'
 
   // Interactive Musical Typing Modes: 'karaoke' | 'rhythm' (type on beat) | 'dictation' (listen -> auto-pause -> type by ear -> auto-resume)
   const [musicMode, setMusicMode] = useState<'karaoke' | 'rhythm' | 'dictation'>('karaoke')
@@ -218,52 +245,90 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
   const ytHostRef = useRef<HTMLDivElement>(null)
   const ytPlayerRef = useRef<YTPlayerInstance | null>(null)
   const ytPlayerReadyRef = useRef<boolean>(false)
+  const isUnmountedRef = useRef<boolean>(false)
+  const desiredVideoIdRef = useRef<string>('')
+  const loadedVideoIdRef = useRef<string>('')
   const activeSubtitleRef = useRef<HTMLDivElement>(null)
   const subtitlesScrollContainerRef = useRef<HTMLDivElement>(null)
   const activeProgressBarRef = useRef<HTMLDivElement>(null)
   const spotlightProgressRef = useRef<HTMLDivElement>(null)
   const timeDisplayRef = useRef<HTMLSpanElement>(null)
   const introCountdownRef = useRef<HTMLSpanElement>(null)
+  const interludeCountdownRef = useRef<HTMLSpanElement>(null)
 
-  // Dual-source YouTube clock refs (YT.Player API + passive postMessage infoDelivery)
+  // Drift-resistant dual-source YouTube clock refs (YT.Player API + trusted postMessage fallback)
+  const clockRef = useRef<KaraokeClock>(new KaraokeClock())
   const currentTimeRef = useRef<number>(0)
+  const playerStateRef = useRef<number>(-1)
+  const playbackRateRef = useRef<number>(1)
   const ytMsgTimeRef = useRef<number>(-1)
   const ytMsgPerfRef = useRef<number>(0)
-  const seekingUntilRef = useRef<number>(0)
+  const ytMsgStateRef = useRef<number>(-1)
+  const ytMsgRateRef = useRef<number>(1)
+  const userScrolledUntilRef = useRef<number>(0)
   const activeSubIdRef = useRef<number>(1)
   const activeWordIdxRef = useRef<number>(-1)
-  const isInIntroRef = useRef<boolean>(false)
+  const karaokePhaseRef = useRef<KaraokePhase>('intro')
+  const showInterludeBannerRef = useRef<boolean>(false)
   const timingOffsetRef = useRef<number>(0)
   const musicModeRef = useRef<'karaoke' | 'rhythm' | 'dictation'>('karaoke')
   const dictationPhaseRef = useRef<'LISTENING' | 'TYPING' | 'DONE'>('LISTENING')
   const dictationPausedLineIdRef = useRef<number>(-1)
   const typedLineRef = useRef<string>('')
 
-  timingOffsetRef.current = timingOffset
-  activeSubIdRef.current = activeSubtitleId
-  activeWordIdxRef.current = activeWordIdx
-  isInIntroRef.current = isInIntro
-  musicModeRef.current = musicMode
-  dictationPhaseRef.current = dictationPhase
-  typedLineRef.current = typedLine
+  // Sync mirrored state refs outside render (React Compiler & strict-mode safe)
+  useEffect(() => {
+    timingOffsetRef.current = timingOffset
+    activeSubIdRef.current = activeSubtitleId
+    activeWordIdxRef.current = activeWordIdx
+    karaokePhaseRef.current = karaokePhase
+    showInterludeBannerRef.current = showInterludeBanner
+    musicModeRef.current = musicMode
+    dictationPhaseRef.current = dictationPhase
+    typedLineRef.current = typedLine
+  }, [
+    timingOffset,
+    activeSubtitleId,
+    activeWordIdx,
+    karaokePhase,
+    showInterludeBanner,
+    musicMode,
+    dictationPhase,
+    typedLine
+  ])
 
-  // Passive YouTube postMessage listener (zero setState on time ticks -> zero lag, 100% reliable fallback clock!)
+  // Passive YouTube postMessage listener (trusted origin + post-switch guard, zero setState on time ticks)
   useEffect(() => {
     if (typeof window === 'undefined') return
 
     const handleMessage = (event: MessageEvent) => {
       if (!event.data) return
+      if (event.origin && !isTrustedYouTubeOrigin(event.origin)) return
+      const now = performance.now()
+      if (!clockRef.current.shouldAcceptPostMessage(now)) return
       try {
         const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data
         if (data && data.event === 'infoDelivery' && data.info) {
           if (typeof data.info.currentTime === 'number' && !isNaN(data.info.currentTime)) {
             ytMsgTimeRef.current = data.info.currentTime
-            ytMsgPerfRef.current = performance.now()
+            ytMsgPerfRef.current = now
           }
-          if (data.info.playerState === 1) {
-            setIsKaraokePlaying(true)
-          } else if (data.info.playerState === 2 || data.info.playerState === 0) {
-            setIsKaraokePlaying(false)
+          if (typeof data.info.playbackRate === 'number' && data.info.playbackRate > 0) {
+            ytMsgRateRef.current = data.info.playbackRate
+            playbackRateRef.current = data.info.playbackRate
+          }
+          if (typeof data.info.playerState === 'number') {
+            ytMsgStateRef.current = data.info.playerState
+            playerStateRef.current = data.info.playerState
+            if (data.info.playerState === 1) {
+              setIsKaraokePlaying(true)
+            } else if (
+              data.info.playerState === 2 ||
+              data.info.playerState === 0 ||
+              data.info.playerState === 5
+            ) {
+              setIsKaraokePlaying(false)
+            }
           }
         }
       } catch {
@@ -309,13 +374,32 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
         const song = await api.getMusicLesson(selectedSongId)
         if (!isMounted) return
 
+        const videoId = extractYouTubeId(song.videoUrl)
+        const now = performance.now()
+        const savedOffset = getSavedSongOffset(song.id)
+
         setCurrentSong(song)
+        clockRef.current.reset(now)
         currentTimeRef.current = 0
+        playerStateRef.current = -1
+        playbackRateRef.current = 1
         ytMsgTimeRef.current = -1
-        setTimingOffset(0)
+        ytMsgStateRef.current = -1
+        ytMsgRateRef.current = 1
+        userScrolledUntilRef.current = 0
+        desiredVideoIdRef.current = videoId
+
+        setTimingOffset(savedOffset)
+        timingOffsetRef.current = savedOffset
         setIsKaraokePlaying(false)
         setActiveWordIdx(-1)
-        setIsInIntro(false)
+        activeWordIdxRef.current = -1
+        const initPhase: KaraokePhase =
+          song.subtitles.length > 0 && song.subtitles[0].startSeconds > 0.3 ? 'intro' : 'line'
+        setKaraokePhase(initPhase)
+        karaokePhaseRef.current = initPhase
+        setShowInterludeBanner(false)
+        showInterludeBannerRef.current = false
         setTypedLine('')
         typedLineRef.current = ''
         setLineCleared(false)
@@ -332,17 +416,28 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
         setQuizFinished(false)
         setSongRecords(songProgressService.getAll())
         if (timeDisplayRef.current) {
-          timeDisplayRef.current.textContent = '0.0 сек'
+          timeDisplayRef.current.textContent = formatClockDisplay(0)
         }
+        if (activeProgressBarRef.current) activeProgressBarRef.current.style.width = '0%'
+        if (spotlightProgressRef.current) spotlightProgressRef.current.style.width = '0%'
         if (song.subtitles.length > 0) {
           setActiveSubtitleId(song.subtitles[0].id)
+          activeSubIdRef.current = song.subtitles[0].id
+        }
+        if (subtitlesScrollContainerRef.current && typeof subtitlesScrollContainerRef.current.scrollTo === 'function') {
+          subtitlesScrollContainerRef.current.scrollTo({ top: 0 })
         }
 
-        // Switch video cleanly on existing YT.Player instance without detaching API
-        const videoId = extractYouTubeId(song.videoUrl)
-        if (ytPlayerRef.current && ytPlayerReadyRef.current && typeof ytPlayerRef.current.cueVideoById === 'function') {
+        // Switch video cleanly on existing YT.Player instance without detaching API or racing onReady
+        if (
+          ytPlayerRef.current &&
+          ytPlayerReadyRef.current &&
+          loadedVideoIdRef.current !== videoId &&
+          typeof ytPlayerRef.current.cueVideoById === 'function'
+        ) {
           try {
             ytPlayerRef.current.cueVideoById(videoId)
+            loadedVideoIdRef.current = videoId
           } catch {
             // safe fallback
           }
@@ -375,28 +470,49 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
         slot.style.height = '100%'
         ytHostRef.current.appendChild(slot)
 
+        const targetId = desiredVideoIdRef.current || videoId
+        loadedVideoIdRef.current = targetId
+
+        const playerVars: Record<string, string | number> = {
+          enablejsapi: 1,
+          modestbranding: 1,
+          rel: 0,
+          playsinline: 1
+        }
+        if (window.location?.origin && window.location.origin.startsWith('http')) {
+          playerVars.origin = window.location.origin
+        }
+
         ytPlayerRef.current = new window.YT.Player(slot, {
           width: '100%',
           height: '100%',
-          videoId,
-          playerVars: {
-            enablejsapi: 1,
-            modestbranding: 1,
-            rel: 0,
-            playsinline: 1
-          },
+          videoId: targetId,
+          playerVars,
           events: {
             onReady: () => {
-              if (!cancelled) {
-                ytPlayerReadyRef.current = true
+              if (isUnmountedRef.current) return
+              ytPlayerReadyRef.current = true
+              // If user switched tracks while YT.Player was still initializing, immediately load the latest desired video
+              if (
+                desiredVideoIdRef.current &&
+                desiredVideoIdRef.current !== loadedVideoIdRef.current &&
+                typeof ytPlayerRef.current?.cueVideoById === 'function'
+              ) {
+                try {
+                  ytPlayerRef.current.cueVideoById(desiredVideoIdRef.current)
+                  loadedVideoIdRef.current = desiredVideoIdRef.current
+                } catch {
+                  // safe fallback
+                }
               }
             },
             onStateChange: event => {
-              if (cancelled) return
-              // 1 = PLAYING, 2 = PAUSED, 0 = ENDED
+              if (isUnmountedRef.current) return
+              playerStateRef.current = event.data
+              // 1 = PLAYING, 2 = PAUSED, 0 = ENDED, 3 = BUFFERING, 5 = CUED
               if (event.data === 1) {
                 setIsKaraokePlaying(true)
-              } else if (event.data === 2 || event.data === 0) {
+              } else if (event.data === 2 || event.data === 0 || event.data === 5) {
                 setIsKaraokePlaying(false)
               }
             }
@@ -442,9 +558,11 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
     }
   }, [currentSong, isLoading])
 
-  // Cleanup player on unmount
+  // Cleanup player on unmount only
   useEffect(() => {
+    isUnmountedRef.current = false
     return () => {
+      isUnmountedRef.current = true
       try {
         ytPlayerRef.current?.destroy?.()
       } catch {
@@ -452,192 +570,217 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
       }
       ytPlayerRef.current = null
       ytPlayerReadyRef.current = false
+      loadedVideoIdRef.current = ''
     }
   }, [])
 
-  // 60-FPS Zero-Lag YouTube Clock Sync Loop with Sub-Tick Interpolation
+  // Read live YouTube playback time, state, and playbackRate from YT.Player API (with postMessage fallback)
+  const readYouTubeSample = useCallback((now: number) => {
+    let ytTime = -1
+    let state = playerStateRef.current
+    let rate = playbackRateRef.current
+
+    if (ytPlayerRef.current && ytPlayerReadyRef.current) {
+      try {
+        if (typeof ytPlayerRef.current.getCurrentTime === 'function') {
+          const t = ytPlayerRef.current.getCurrentTime()
+          if (typeof t === 'number' && !isNaN(t) && t >= 0) {
+            ytTime = t
+          }
+        }
+        if (typeof ytPlayerRef.current.getPlayerState === 'function') {
+          const s = ytPlayerRef.current.getPlayerState()
+          if (typeof s === 'number' && !isNaN(s)) {
+            state = s
+            playerStateRef.current = s
+          }
+        }
+        if (typeof ytPlayerRef.current.getPlaybackRate === 'function') {
+          const r = ytPlayerRef.current.getPlaybackRate()
+          if (typeof r === 'number' && r > 0) {
+            rate = r
+            playbackRateRef.current = r
+          }
+        }
+      } catch {
+        // fall through to passive postMessage clock
+      }
+    }
+
+    if (ytTime < 0 && ytMsgTimeRef.current >= 0) {
+      const msgState = ytMsgStateRef.current >= 0 ? ytMsgStateRef.current : state
+      const msgRate = ytMsgRateRef.current > 0 ? ytMsgRateRef.current : rate
+      const age = msgState === 1 ? Math.min(0.28, Math.max(0, (now - ytMsgPerfRef.current) / 1000) * msgRate) : 0
+      ytTime = ytMsgTimeRef.current + age
+      state = msgState
+      rate = msgRate
+    }
+
+    return { ytTime, playerState: state, playbackRate: rate, nowMs: now }
+  }, [])
+
+  // Apply resolved karaoke state for a given live playback timestamp (0 React churn when line/word unchanged)
+  const applyKaraokeTime = useCallback((liveTime: number, song: MusicLesson, allowDictationAutoPause: boolean): boolean => {
+    currentTimeRef.current = liveTime
+
+    if (timeDisplayRef.current) {
+      timeDisplayRef.current.textContent = formatClockDisplay(liveTime)
+    }
+
+    const effTime = Math.max(0, liveTime + timingOffsetRef.current)
+    const pos = resolveKaraokePosition(song.subtitles, effTime)
+
+    if (pos.phase !== karaokePhaseRef.current) {
+      karaokePhaseRef.current = pos.phase
+      setKaraokePhase(pos.phase)
+    }
+    if (pos.showInterludeBanner !== showInterludeBannerRef.current) {
+      showInterludeBannerRef.current = pos.showInterludeBanner
+      setShowInterludeBanner(pos.showInterludeBanner)
+    }
+
+    if (pos.phase === 'intro' && introCountdownRef.current) {
+      introCountdownRef.current.textContent = `${pos.countdownSeconds.toFixed(1)}с`
+    }
+    if (pos.phase === 'interlude' && pos.showInterludeBanner && interludeCountdownRef.current) {
+      interludeCountdownRef.current.textContent = `${pos.countdownSeconds.toFixed(1)}с`
+    }
+
+    // Dictation Mode Auto-Pause: pause right at the true audio vocal end of the active phrase
+    if (allowDictationAutoPause && musicModeRef.current === 'dictation' && dictationPhaseRef.current === 'LISTENING') {
+      const currentTargetSub = song.subtitles.find(s => s.id === activeSubIdRef.current)
+      if (
+        currentTargetSub &&
+        effTime >= currentTargetSub.endSeconds - 0.05 &&
+        dictationPausedLineIdRef.current !== currentTargetSub.id
+      ) {
+        dictationPausedLineIdRef.current = currentTargetSub.id
+        try {
+          ytPlayerRef.current?.pauseVideo?.()
+        } catch {
+          // ignore
+        }
+        setIsKaraokePlaying(false)
+        dictationPhaseRef.current = 'TYPING'
+        setDictationPhase('TYPING')
+        setTypedLine('')
+        typedLineRef.current = ''
+        setLineCleared(false)
+        soundService.playKeyClick(false)
+        if (spotlightProgressRef.current) spotlightProgressRef.current.style.width = '100%'
+        return true
+      }
+    }
+
+    if (musicModeRef.current !== 'dictation' && pos.activeSubId !== activeSubIdRef.current) {
+      activeSubIdRef.current = pos.activeSubId
+      setActiveSubtitleId(pos.activeSubId)
+      if (musicModeRef.current === 'rhythm') {
+        typedLineRef.current = ''
+        setTypedLine('')
+        setLineCleared(false)
+      }
+    }
+
+    if (pos.activeWordIdx !== activeWordIdxRef.current) {
+      activeWordIdxRef.current = pos.activeWordIdx
+      setActiveWordIdx(pos.activeWordIdx)
+    }
+
+    const pct = `${(pos.lineProgress * 100).toFixed(1)}%`
+    if (activeProgressBarRef.current) activeProgressBarRef.current.style.width = pct
+    if (spotlightProgressRef.current) spotlightProgressRef.current.style.width = pct
+    return false
+  }, [])
+
+  // 60-FPS Drift-Resistant YouTube Clock Sync Loop (respects buffering, playbackRate, and immediate seek convergence)
   useEffect(() => {
     if (!isKaraokePlaying || !currentSong || currentSong.subtitles.length === 0) return
 
     let rafId = 0
-    let lastYtReading = -1
-    let anchorYtTime = currentTimeRef.current
-    let anchorPerfTime = performance.now()
-
     const tick = (now: number) => {
-      if (Date.now() < seekingUntilRef.current) {
-        rafId = requestAnimationFrame(tick)
-        return
-      }
-
-      let ytReading = -1
-
-      // Source 1: Direct YT.Player API getCurrentTime()
-      if (ytPlayerRef.current && ytPlayerReadyRef.current && typeof ytPlayerRef.current.getCurrentTime === 'function') {
-        try {
-          const t = ytPlayerRef.current.getCurrentTime()
-          if (typeof t === 'number' && !isNaN(t) && t >= 0) {
-            ytReading = t
-          }
-        } catch {
-          // try passive source below
-        }
-      }
-
-      // Source 2: Passive YouTube postMessage infoDelivery clock (backup if YT.Player getter unavailable)
-      if (ytReading < 0 && ytMsgTimeRef.current >= 0) {
-        const age = Math.min(0.35, (now - ytMsgPerfRef.current) / 1000)
-        ytReading = ytMsgTimeRef.current + age
-      }
-
-      let liveTime = currentTimeRef.current
-      if (ytReading >= 0) {
-        if (Math.abs(ytReading - lastYtReading) > 0.005) {
-          lastYtReading = ytReading
-          anchorYtTime = ytReading
-          anchorPerfTime = now
-          liveTime = ytReading
-        } else {
-          // Smooth 60-FPS interpolation between YouTube's 250ms clock updates (capped at 0.35s)
-          liveTime = anchorYtTime + Math.min(0.35, (now - anchorPerfTime) / 1000)
-        }
-      }
-
-      currentTimeRef.current = liveTime
-
-      // Direct DOM update for timer display (zero React re-renders!)
-      if (timeDisplayRef.current) {
-        timeDisplayRef.current.textContent = `${liveTime.toFixed(1)} сек`
-      }
-
-      const effTime = Math.max(0, liveTime + timingOffsetRef.current)
-      const firstStart = currentSong.subtitles[0].startSeconds
-      const nowInIntro = effTime < firstStart
-
-      if (nowInIntro !== isInIntroRef.current) {
-        isInIntroRef.current = nowInIntro
-        setIsInIntro(nowInIntro)
-      }
-
-      if (nowInIntro && introCountdownRef.current) {
-        introCountdownRef.current.textContent = `${Math.max(0, firstStart - effTime).toFixed(1)}с`
-      }
-
-      // Dictation Mode Auto-Pause: pause right at the end of the active phrase so user types by ear
-      if (musicModeRef.current === 'dictation' && dictationPhaseRef.current === 'LISTENING') {
-        const currentTargetSub = currentSong.subtitles.find(s => s.id === activeSubIdRef.current)
-        if (
-          currentTargetSub &&
-          effTime >= currentTargetSub.endSeconds - 0.08 &&
-          dictationPausedLineIdRef.current !== currentTargetSub.id
-        ) {
-          dictationPausedLineIdRef.current = currentTargetSub.id
-          try {
-            ytPlayerRef.current?.pauseVideo?.()
-          } catch {
-            // ignore
-          }
-          setIsKaraokePlaying(false)
-          dictationPhaseRef.current = 'TYPING'
-          setDictationPhase('TYPING')
-          setTypedLine('')
-          typedLineRef.current = ''
-          setLineCleared(false)
-          soundService.playKeyClick(false)
-          if (spotlightProgressRef.current) spotlightProgressRef.current.style.width = '100%'
-          return
-        }
-      }
-
-      const match = currentSong.subtitles.find(s => effTime >= s.startSeconds && effTime <= s.endSeconds)
-
-      if (match) {
-        if (match.id !== activeSubIdRef.current && musicModeRef.current !== 'dictation') {
-          activeSubIdRef.current = match.id
-          setActiveSubtitleId(match.id)
-        }
-
-        let nextWordIdx = -1
-        if (match.words && match.words.length > 0) {
-          nextWordIdx = match.words.findIndex(w => effTime >= w.start && effTime <= w.end)
-          if (nextWordIdx === -1) {
-            for (let i = match.words.length - 1; i >= 0; i--) {
-              if (effTime >= match.words[i].start) {
-                nextWordIdx = i
-                break
-              }
-            }
-          }
-        } else {
-          const wordsCount = match.textEn.split(' ').length
-          const dur = Math.max(0.1, match.endSeconds - match.startSeconds)
-          const progress = Math.max(0, Math.min(1, (effTime - match.startSeconds) / dur))
-          nextWordIdx = Math.min(wordsCount - 1, Math.floor(progress * wordsCount))
-        }
-
-        if (nextWordIdx !== activeWordIdxRef.current) {
-          activeWordIdxRef.current = nextWordIdx
-          setActiveWordIdx(nextWordIdx)
-        }
-
-        const dur = Math.max(0.1, match.endSeconds - match.startSeconds)
-        const pct = `${Math.max(0, Math.min(100, ((effTime - match.startSeconds) / dur) * 100)).toFixed(1)}%`
-        if (activeProgressBarRef.current) activeProgressBarRef.current.style.width = pct
-        if (spotlightProgressRef.current) spotlightProgressRef.current.style.width = pct
-      } else if (activeWordIdxRef.current !== -1) {
-        activeWordIdxRef.current = -1
-        setActiveWordIdx(-1)
-      }
-
+      const sample = readYouTubeSample(now)
+      const liveTime = clockRef.current.sample(sample)
+      const pausedForDictation = applyKaraokeTime(liveTime, currentSong, true)
+      if (pausedForDictation) return
       rafId = requestAnimationFrame(tick)
     }
 
     rafId = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(rafId)
-  }, [isKaraokePlaying, currentSong])
+  }, [isKaraokePlaying, currentSong, readYouTubeSample, applyKaraokeTime])
 
-  // Auto-scroll active subtitle line smoothly inside its container only
+  // Paused-scrub watcher: if the user drags the YouTube progress bar while paused, snap lyrics immediately!
   useEffect(() => {
+    if (isKaraokePlaying || !currentSong || currentSong.subtitles.length === 0) return
+
+    const timer = setInterval(() => {
+      const sample = readYouTubeSample(performance.now())
+      if (sample.ytTime >= 0 && Math.abs(sample.ytTime - currentTimeRef.current) > 0.25) {
+        const liveTime = clockRef.current.sample(sample)
+        applyKaraokeTime(liveTime, currentSong, false)
+      }
+    }, 250)
+
+    return () => clearInterval(timer)
+  }, [isKaraokePlaying, currentSong, readYouTubeSample, applyKaraokeTime])
+
+  // Auto-scroll active subtitle line smoothly centered inside its container (respecting manual user scroll)
+  useEffect(() => {
+    if (Date.now() < userScrolledUntilRef.current) return
     const container = subtitlesScrollContainerRef.current
     const activeEl = activeSubtitleRef.current
     if (container && activeEl) {
-      const elTop = activeEl.offsetTop - container.offsetTop
+      const elTop = activeEl.offsetTop
       const elHeight = activeEl.offsetHeight
       const containerScrollTop = container.scrollTop
       const containerHeight = container.clientHeight
 
-      if (elTop < containerScrollTop || elTop + elHeight > containerScrollTop + containerHeight - 10) {
-        if (typeof container.scrollTo === 'function') {
-          container.scrollTo({
-            top: Math.max(0, elTop - 24),
-            behavior: 'smooth'
-          })
-        }
+      const isOutsideComfortZone =
+        elTop < containerScrollTop + 16 || elTop + elHeight > containerScrollTop + containerHeight - 24
+
+      if (isOutsideComfortZone && typeof container.scrollTo === 'function') {
+        container.scrollTo({
+          top: Math.max(0, elTop - containerHeight / 2 + elHeight / 2),
+          behavior: 'smooth'
+        })
       }
     }
   }, [activeSubtitleId])
 
-  const executeSeekAndPlay = useCallback((targetTime: number, subId?: number) => {
-    seekingUntilRef.current = Date.now() + 500
-    currentTimeRef.current = targetTime
-    if (timeDisplayRef.current) {
-      timeDisplayRef.current.textContent = `${targetTime.toFixed(1)} сек`
-    }
-    if (subId !== undefined) {
-      activeSubIdRef.current = subId
-      setActiveSubtitleId(subId)
-    }
-
-    if (ytPlayerRef.current?.seekTo && ytPlayerReadyRef.current) {
-      try {
-        ytPlayerRef.current.seekTo(targetTime, true)
-        ytPlayerRef.current.playVideo?.()
-      } catch {
-        // ignore
+  const executeSeekAndPlay = useCallback(
+    (targetTime: number, subId?: number) => {
+      const clamped = clockRef.current.beginSeek(targetTime, performance.now())
+      userScrolledUntilRef.current = 0
+      if (subId !== undefined) {
+        const lineChanged = subId !== activeSubIdRef.current
+        activeSubIdRef.current = subId
+        setActiveSubtitleId(subId)
+        if (lineChanged && musicModeRef.current === 'rhythm') {
+          typedLineRef.current = ''
+          setTypedLine('')
+          setLineCleared(false)
+        }
       }
-    }
-    setIsKaraokePlaying(true)
-  }, [])
+      if (currentSong) {
+        applyKaraokeTime(clamped, currentSong, false)
+      } else if (timeDisplayRef.current) {
+        timeDisplayRef.current.textContent = formatClockDisplay(clamped)
+      }
+
+      if (ytPlayerRef.current?.seekTo && ytPlayerReadyRef.current) {
+        try {
+          ytPlayerRef.current.seekTo(clamped, true)
+          ytPlayerRef.current.playVideo?.()
+        } catch {
+          // ignore
+        }
+      }
+      playerStateRef.current = 1
+      setIsKaraokePlaying(true)
+    },
+    [currentSong, applyKaraokeTime]
+  )
 
   const handlePlayWord = (e: React.MouseEvent, wordStart: number, subId: number) => {
     e.stopPropagation()
@@ -650,6 +793,13 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
     executeSeekAndPlay(firstVocalStart, currentSong.subtitles[0].id)
   }
 
+  const handleSkipInterlude = () => {
+    if (!currentSong) return
+    const targetSub = currentSong.subtitles.find(s => s.id === activeSubIdRef.current)
+    if (!targetSub) return
+    executeSeekAndPlay(Math.max(0, targetSub.startSeconds - timingOffsetRef.current), targetSub.id)
+  }
+
   const handleToggleKaraoke = () => {
     if (isKaraokePlaying) {
       try {
@@ -657,6 +807,7 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
       } catch {
         // ignore
       }
+      playerStateRef.current = 2
       setIsKaraokePlaying(false)
     } else {
       try {
@@ -668,10 +819,30 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
     }
   }
 
-  const handlePlayLine = (text: string, id: number, startSec: number) => {
+  const handlePlayLine = (_text: string, id: number, startSec: number) => {
+    // Cancel any stray TTS speech so only the real YouTube track audio plays
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel()
+      } catch {
+        // ignore
+      }
+    }
     executeSeekAndPlay(Math.max(0, startSec - timingOffsetRef.current), id)
-    soundService.speakText(text, 1.0)
   }
+
+  const updateTimingOffset = useCallback(
+    (nextOffset: number) => {
+      const rounded = Math.round(nextOffset * 10) / 10
+      setTimingOffset(rounded)
+      timingOffsetRef.current = rounded
+      saveSongOffset(selectedSongId, rounded)
+      if (currentSong) {
+        applyKaraokeTime(currentTimeRef.current, currentSong, false)
+      }
+    },
+    [selectedSongId, currentSong, applyKaraokeTime]
+  )
 
   // Smart Live Sync Lock: aligns the entire song's lyrics to the exact millisecond you hear this line
   const handleSyncToThisLine = (e: React.MouseEvent, subStartSeconds: number, subId: number) => {
@@ -686,19 +857,29 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
       }
     }
     const newOffset = Math.round((subStartSeconds - rawTime) * 10) / 10
-    setTimingOffset(newOffset)
+    updateTimingOffset(newOffset)
+    const lineChanged = subId !== activeSubIdRef.current
     activeSubIdRef.current = subId
     setActiveSubtitleId(subId)
+    if (lineChanged && musicModeRef.current === 'rhythm') {
+      typedLineRef.current = ''
+      setTypedLine('')
+      setLineCleared(false)
+    }
     setSyncFlashMsg(`Синхронизировано (${newOffset >= 0 ? '+' : ''}${newOffset}с)`)
     setTimeout(() => setSyncFlashMsg(null), 2200)
   }
 
   const handleResetToStart = () => {
-    seekingUntilRef.current = Date.now() + 500
+    clockRef.current.beginSeek(0, performance.now())
     currentTimeRef.current = 0
+    playerStateRef.current = 2
+    userScrolledUntilRef.current = 0
     if (timeDisplayRef.current) {
-      timeDisplayRef.current.textContent = '0.0 сек'
+      timeDisplayRef.current.textContent = formatClockDisplay(0)
     }
+    if (activeProgressBarRef.current) activeProgressBarRef.current.style.width = '0%'
+    if (spotlightProgressRef.current) spotlightProgressRef.current.style.width = '0%'
     try {
       ytPlayerRef.current?.seekTo?.(0, true)
       ytPlayerRef.current?.pauseVideo?.()
@@ -707,8 +888,24 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
     }
     setIsKaraokePlaying(false)
     setActiveWordIdx(-1)
-    setIsInIntro(false)
+    activeWordIdxRef.current = -1
+    const initPhase: KaraokePhase =
+      currentSong && currentSong.subtitles.length > 0 && currentSong.subtitles[0].startSeconds > 0.3
+        ? 'intro'
+        : 'line'
+    setKaraokePhase(initPhase)
+    karaokePhaseRef.current = initPhase
+    setShowInterludeBanner(false)
+    showInterludeBannerRef.current = false
     setActiveSubtitleId(currentSong?.subtitles[0]?.id || 1)
+    if (musicModeRef.current === 'rhythm') {
+      typedLineRef.current = ''
+      setTypedLine('')
+      setLineCleared(false)
+    }
+    if (subtitlesScrollContainerRef.current && typeof subtitlesScrollContainerRef.current.scrollTo === 'function') {
+      subtitlesScrollContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' })
+    }
   }
 
   const handleStartTypingLesson = () => {
@@ -724,15 +921,6 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
 
     onStartTyping(lessonData)
   }
-
-  // Reset typed input whenever the active lyric line changes in Rhythm mode
-  useEffect(() => {
-    if (musicMode === 'rhythm') {
-      setTypedLine('')
-      typedLineRef.current = ''
-      setLineCleared(false)
-    }
-  }, [activeSubtitleId, musicMode])
 
   const handleSelectMusicMode = (nextMode: 'karaoke' | 'rhythm' | 'dictation') => {
     setMusicMode(nextMode)
@@ -866,7 +1054,7 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [currentSong, musicMode, dictationPhase, activeSubtitleId, lineCleared, handleAdvanceDictationLine])
+  }, [currentSong, selectedSongId, musicMode, dictationPhase, activeSubtitleId, lineCleared, handleAdvanceDictationLine])
 
   const aiAnalysis = AI_SONG_ANALYSES[selectedSongId] || AI_SONG_ANALYSES['queen-champions']
   const songVocab: SongVocabItem[] = SONG_VOCABULARY[selectedSongId] || SONG_VOCABULARY['queen-champions']
@@ -1311,7 +1499,7 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
                                   </span>
                                 ) : (
                                   <span className="text-[10px] font-mono text-slate-500 group-hover:text-slate-300 shrink-0">
-                                    {song.sentenceCount} фраз
+                                    {song.subtitleCount ?? song.sentenceCount} строк
                                   </span>
                                 )}
                               </div>
@@ -1470,17 +1658,27 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
                 // MODE 1: STANDARD KARAOKE TELEPROMPTER
                 if (musicMode === 'karaoke') {
                   const spotlightWords = activeSub.textEn.split(' ')
+                  const isSpotlightSinging = isKaraokePlaying && karaokePhase === 'line'
+                  const isWaitingNext = isKaraokePlaying && (karaokePhase === 'intro' || karaokePhase === 'interlude')
                   return (
-                    <div className="relative px-5 py-4 bg-gradient-to-b from-[#070b14] to-[#050810] border-t border-white/[0.06] space-y-2">
+                    <div
+                      className="relative px-5 py-4 bg-gradient-to-b from-[#070b14] to-[#050810] border-t border-white/[0.06] space-y-2"
+                      data-testid="karaoke-spotlight"
+                    >
+                      {isWaitingNext && (
+                        <div className="text-[10px] font-mono uppercase tracking-wider text-sky-400/80">
+                          {karaokePhase === 'intro' ? '♪ Скоро вступление вокала:' : '♪ Следующая строка после проигрыша:'}
+                        </div>
+                      )}
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-base sm:text-lg leading-snug select-text">
                         {spotlightWords.map((w, idx) => {
-                          const isCur = isKaraokePlaying && !isInIntro && idx === activeWordIdx
-                          const isPast = isKaraokePlaying && !isInIntro && activeWordIdx > -1 && idx < activeWordIdx
+                          const isCur = isSpotlightSinging && idx === activeWordIdx
+                          const isPast = isSpotlightSinging && activeWordIdx > -1 && idx < activeWordIdx
                           return (
                             <span
                               key={idx}
                               onClick={() => selectWord(w)}
-                              className={`cursor-pointer ${
+                              className={`cursor-pointer transition-colors ${
                                 isCur
                                   ? 'text-white font-black bg-sky-500/30 px-2 py-0.5 rounded-lg border border-sky-400/60 shadow-[0_0_16px_rgba(56,189,248,0.45)]'
                                   : isPast
@@ -1679,11 +1877,17 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex flex-wrap items-center gap-1.5">
                   <Headphones className="w-3.5 h-3.5 text-sky-400" />
                   <span>Караоке-субтитры</span>
+                  <span
+                    className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-300 border border-sky-400/25 normal-case tracking-normal"
+                    data-testid="subtitles-line-counter"
+                  >
+                    {Math.max(1, currentSong.subtitles.findIndex(s => s.id === activeSubtitleId) + 1)} / {currentSong.subtitles.length} • Полный текст
+                  </span>
                   {syncFlashMsg && (
-                    <span className="text-[10px] text-emerald-300 font-mono font-semibold bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-400/30 animate-fade-in">
+                    <span className="text-[10px] text-emerald-300 font-mono font-semibold bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-400/30 animate-fade-in normal-case tracking-normal">
                       ✓ {syncFlashMsg}
                     </span>
                   )}
@@ -1704,20 +1908,20 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
                     <span>Словарь по клику: {translateOnClick ? 'ВКЛ' : 'ВЫКЛ'}</span>
                   </button>
 
-                  {/* Calibration offset controls */}
+                  {/* Calibration offset controls (persisted per song) */}
                   <div
                     className="flex items-center space-x-1 bg-white/[0.02] px-2 py-0.5 rounded-xl border border-white/[0.06] text-[11px]"
-                    title="Точная подстройка сдвига субтитров под звук клипа"
+                    title="Точная подстройка сдвига субтитров под звук клипа (например, при Bluetooth-задержке)"
                   >
                     <span className="text-slate-500 text-[10px]">Сдвиг:</span>
                     <button
-                      onClick={() => setTimingOffset(prev => Math.round((prev - 0.2) * 10) / 10)}
+                      onClick={() => updateTimingOffset(timingOffset - 0.2)}
                       className="px-1 py-0.5 rounded hover:bg-sky-500/20 text-sky-300 transition cursor-pointer"
                     >
                       -0.2s
                     </button>
                     <button
-                      onClick={() => setTimingOffset(0)}
+                      onClick={() => updateTimingOffset(0)}
                       className={`px-1 py-0.5 rounded transition cursor-pointer ${
                         timingOffset === 0 ? 'text-slate-400' : 'text-sky-400 font-bold bg-sky-500/20'
                       }`}
@@ -1725,22 +1929,25 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
                       {timingOffset === 0 ? '0.0s' : `${timingOffset > 0 ? '+' : ''}${timingOffset}s`}
                     </button>
                     <button
-                      onClick={() => setTimingOffset(prev => Math.round((prev + 0.2) * 10) / 10)}
+                      onClick={() => updateTimingOffset(timingOffset + 0.2)}
                       className="px-1 py-0.5 rounded hover:bg-sky-500/20 text-sky-300 transition cursor-pointer"
                     >
                       +0.2s
                     </button>
                   </div>
 
-                  <span ref={timeDisplayRef} className="text-sky-400 font-bold min-w-[50px] text-right">
-                    0.0 сек
+                  <span ref={timeDisplayRef} className="text-sky-400 font-bold min-w-[54px] text-right">
+                    0:00.0
                   </span>
                 </div>
               </div>
 
               {/* Instrumental Intro Live Banner */}
               {isKaraokePlaying && isInIntro && currentSong.subtitles[0] && (
-                <div className="p-3 rounded-2xl bg-sky-500/[0.07] border border-sky-400/30 flex items-center justify-between text-xs">
+                <div
+                  className="p-3 rounded-2xl bg-sky-500/[0.07] border border-sky-400/30 flex items-center justify-between text-xs"
+                  data-testid="karaoke-intro-banner"
+                >
                   <div className="flex items-center space-x-2 text-sky-300 font-mono">
                     <span className="w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8] animate-pulse" />
                     <span>Вступление (инструментал) • Вокал через:</span>
@@ -1758,13 +1965,53 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
                 </div>
               )}
 
+              {/* Instrumental Interlude Live Banner (during long solos / breaks between verses) */}
+              {isKaraokePlaying && karaokePhase === 'interlude' && showInterludeBanner && (
+                <div
+                  className="p-3 rounded-2xl bg-indigo-500/[0.08] border border-indigo-400/30 flex items-center justify-between text-xs"
+                  data-testid="karaoke-interlude-banner"
+                >
+                  <div className="flex items-center space-x-2 text-indigo-200 font-mono">
+                    <span className="w-2 h-2 rounded-full bg-indigo-400 shadow-[0_0_8px_#818cf8] animate-pulse" />
+                    <span>♪ Инструментальный проигрыш • следующая строка через:</span>
+                    <span ref={interludeCountdownRef} className="font-bold text-white text-sm">
+                      0.0с
+                    </span>
+                  </div>
+                  <button
+                    onClick={handleSkipInterlude}
+                    className="px-3 py-1 rounded-xl bg-indigo-400 hover:bg-indigo-300 text-slate-950 font-bold font-mono text-[11px] transition cursor-pointer flex items-center space-x-1"
+                  >
+                    <span>К строке</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              {/* Instrumental Outro Banner */}
+              {isKaraokePlaying && karaokePhase === 'outro' && (
+                <div
+                  className="p-2.5 rounded-2xl bg-emerald-500/[0.07] border border-emerald-400/25 flex items-center justify-between text-xs font-mono text-emerald-300"
+                  data-testid="karaoke-outro-banner"
+                >
+                  <span>♪ Все вокальные партии спеты — инструментальное завершение трека</span>
+                </div>
+              )}
+
               <div
                 ref={subtitlesScrollContainerRef}
-                className="space-y-2.5 max-h-64 overflow-y-auto pr-1.5 scroll-smooth"
+                onWheel={() => {
+                  userScrolledUntilRef.current = Date.now() + 2500
+                }}
+                onTouchMove={() => {
+                  userScrolledUntilRef.current = Date.now() + 2500
+                }}
+                className="relative space-y-2.5 max-h-[340px] overflow-y-auto pr-1.5 scroll-smooth"
                 data-testid="subtitles-scroll-container"
               >
                 {currentSong.subtitles.map(sub => {
                   const isActive = activeSubtitleId === sub.id
+                  const isLineSinging = isActive && isKaraokePlaying && karaokePhase === 'line'
                   const words = sub.textEn.split(' ')
 
                   return (
@@ -1785,9 +2032,9 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
                           <div className="font-mono text-sm sm:text-base leading-relaxed flex flex-wrap gap-1.5 select-text">
                             {words.map((w, wIdx) => {
                               const cleaned = normalizeEnglishWord(w)
-                              const isCurrentWord = isActive && isKaraokePlaying && !isInIntro && wIdx === activeWordIdx
+                              const isCurrentWord = isLineSinging && wIdx === activeWordIdx
                               const isPastWord =
-                                isActive && isKaraokePlaying && !isInIntro && activeWordIdx > -1 && wIdx < activeWordIdx
+                                isLineSinging && activeWordIdx > -1 && wIdx < activeWordIdx
                               const wordTiming = sub.words?.[wIdx]
 
                               let wordStyle = 'text-slate-400 hover:text-sky-300 px-0.5'
@@ -1817,7 +2064,7 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
                                     translateOnClick
                                       ? 'Нажмите для перевода'
                                       : wordTiming
-                                        ? `Перейти к ${wordTiming.start}с`
+                                        ? `Перейти к ${formatClockDisplay(wordTiming.start)}`
                                         : undefined
                                   }
                                 >
@@ -1831,6 +2078,9 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
                         </div>
 
                         <div className="flex items-center space-x-1 shrink-0">
+                          <span className="text-[10px] font-mono text-slate-500 mr-0.5">
+                            {formatLineBadgeTime(sub.startSeconds)}
+                          </span>
                           {isKaraokePlaying && (
                             <button
                               onClick={e => handleSyncToThisLine(e, sub.startSeconds, sub.id)}
@@ -1853,7 +2103,7 @@ export const MusicClipsView: React.FC<MusicClipsViewProps> = ({ onStartTyping, o
                         </div>
                       </div>
 
-                      {isActive && isKaraokePlaying && !isInIntro && (
+                      {isLineSinging && (
                         <div className="w-full h-1 bg-white/[0.06] rounded-full overflow-hidden mt-1">
                           <div
                             ref={activeProgressBarRef}

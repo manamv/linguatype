@@ -551,6 +551,720 @@ export const QUIZ_BANKS: Record<string, QuizQuestion[]> = {
       correctIndex: 1,
       ruleExplanation: 'В расщепленных конструкциях с «It was only after...» в качестве связки всегда используется «that».'
     }
+  ],
+  'vocab-daily-home': [
+    {
+      id: 'vdh-q1',
+      sentence: 'Every weekday morning I wake up early and _____ the bed before breakfast.',
+      translation: 'Каждое буднее утро я просыпаюсь рано и заправляю кровать перед завтраком.',
+      options: ['do', 'make', 'take', 'get'],
+      correctIndex: 1,
+      ruleExplanation: 'Устойчивое сочетание «заправлять кровать» — make the bed (не do).'
+    },
+    {
+      id: 'vdh-q2',
+      sentence: 'On Saturday morning we buy fresh _____ at the neighborhood market.',
+      translation: 'В субботу утром мы покупаем свежие продукты на местном рынке.',
+      options: ['products', 'groceries', 'laundries', 'commutes'],
+      correctIndex: 1,
+      ruleExplanation: 'Повседневные продукты питания из магазина/рынка называются groceries.'
+    },
+    {
+      id: 'vdh-q3',
+      sentence: 'She usually _____ the laundry on Sunday afternoon while listening to music.',
+      translation: 'Она обычно стирает белье в воскресенье днем под музыку.',
+      options: ['makes', 'does', 'takes', 'gives'],
+      correctIndex: 1,
+      ruleExplanation: 'Бытовые обязанности по дому (стирка, посуда, уборка) идут с глаголом do: do the laundry.'
+    },
+    {
+      id: 'vdh-q4',
+      sentence: 'He _____ downtown by subway every morning because traffic is heavy.',
+      translation: 'Он ездит на работу в центр на метро каждое утро из-за пробок.',
+      options: ['commutes', 'tidies', 'waters', 'packs'],
+      correctIndex: 0,
+      ruleExplanation: 'Глагол commute означает регулярную дорогу между домом и работой.'
+    }
+  ],
+  'vocab-food-health': [
+    {
+      id: 'vfh-q1',
+      sentence: 'Cover the pot and _____ the homemade soup on low heat for twenty minutes.',
+      translation: 'Накройте кастрюлю и томите домашний суп на слабом огне двадцать минут.',
+      options: ['chop', 'simmer', 'slice', 'peel'],
+      correctIndex: 1,
+      ruleExplanation: 'Simmer означает медленно томить на слабом огне (в отличие от chop — нарезать).'
+    },
+    {
+      id: 'vfh-q2',
+      sentence: 'Oats, lentils, and leafy greens are rich _____ fiber and plant protein.',
+      translation: 'Овсянка, чечевица и зелень богаты клетчаткой и растительным белком.',
+      options: ['of', 'with', 'in', 'by'],
+      correctIndex: 2,
+      ruleExplanation: 'Устойчивая коллокация «богатый чем-либо» требует предлога in: rich in fiber.'
+    },
+    {
+      id: 'vfh-q3',
+      sentence: 'She checks nutrition labels closely to cut down _____ added sugar.',
+      translation: 'Она внимательно проверяет этикетки, чтобы сократить добавленный сахар.',
+      options: ['in', 'on', 'at', 'for'],
+      correctIndex: 1,
+      ruleExplanation: 'Фразовый глагол «сократить потребление» — cut down on.'
+    },
+    {
+      id: 'vfh-q4',
+      sentence: 'Drinking enough water helps you stay _____ and avoid afternoon fatigue.',
+      translation: 'Достаточное количество воды помогает сохранять водный баланс и избежать дневной усталости.',
+      options: ['hydrated', 'processed', 'simmered', 'seasoned'],
+      correctIndex: 0,
+      ruleExplanation: 'Stay hydrated — естественное английское выражение «поддерживать водный баланс».'
+    }
+  ],
+  'vocab-travel-airport': [
+    {
+      id: 'vta-q1',
+      sentence: 'Please have your digital _____ ready at the security checkpoint.',
+      translation: 'Пожалуйста, подготовьте цифровой посадочный талон на пункте досмотра.',
+      options: ['boarding pass', 'transit route', 'room key', 'luggage tag'],
+      correctIndex: 0,
+      ruleExplanation: 'Посадочный талон для прохода на контроль и к гейту — boarding pass.'
+    },
+    {
+      id: 'vta-q2',
+      sentence: 'Our direct flight was delayed _____ forty minutes due to heavy fog.',
+      translation: 'Наш прямой рейс задержали на сорок минут из-за густого тумана.',
+      options: ['on', 'at', 'by', 'in'],
+      correctIndex: 2,
+      ruleExplanation: 'Для указания длительности задержки используется предлог by: delayed by 40 minutes.'
+    },
+    {
+      id: 'vta-q3',
+      sentence: 'Passengers can drop off their checked _____ at counter five.',
+      translation: 'Пассажиры могут сдать багаж на стойке номер пять.',
+      options: ['luggages', 'luggage', 'baggages', 'flights'],
+      correctIndex: 1,
+      ruleExplanation: 'Слово luggage — неисчисляемое существительное и никогда не имеет окончания -s.'
+    },
+    {
+      id: 'vta-q4',
+      sentence: 'After arriving downtown, we checked _____ a quiet boutique hotel.',
+      translation: 'Приехав в центр города, мы заселились в тихий бутик-отель.',
+      options: ['into', 'onto', 'over', 'from'],
+      correctIndex: 0,
+      ruleExplanation: 'Заселиться в отель — check into a hotel (а выехать — check out of).'
+    }
+  ],
+  'vocab-sports-fitness': [
+    {
+      id: 'vsf-q1',
+      sentence: 'In summer we _____ cycling along the river path every weekend.',
+      translation: 'Летом мы катаемся на велосипеде вдоль реки каждые выходные.',
+      options: ['play', 'do', 'go', 'make'],
+      correctIndex: 2,
+      ruleExplanation: 'Со спортивными активностями на -ing (cycling, running, swimming) используется глагол go.'
+    },
+    {
+      id: 'vsf-q2',
+      sentence: 'She _____ yoga at home twice a week for active recovery.',
+      translation: 'Она занимается йогой дома дважды в неделю для активного восстановления.',
+      options: ['plays', 'goes', 'does', 'makes'],
+      correctIndex: 2,
+      ruleExplanation: 'Йога, растяжка и упражнения без мяча всегда употребляются с глаголом do.'
+    },
+    {
+      id: 'vsf-q3',
+      sentence: 'We usually _____ tennis with colleagues on Friday evenings.',
+      translation: 'Мы обычно играем в теннис с коллегами по пятницам вечером.',
+      options: ['play', 'go', 'do', 'run'],
+      correctIndex: 0,
+      ruleExplanation: 'Соревновательные игры с мячом и счётом всегда идут с глаголом play.'
+    },
+    {
+      id: 'vsf-q4',
+      sentence: 'Always _____ your joints for ten minutes to prevent painful muscle strain.',
+      translation: 'Всегда разминай суставы десять минут, чтобы избежать растяжения мышц.',
+      options: ['warm up', 'turn down', 'put off', 'roll back'],
+      correctIndex: 0,
+      ruleExplanation: 'Warm up означает «разминаться перед тренировкой».'
+    }
+  ],
+  'vocab-work-meetings': [
+    {
+      id: 'vwm-q1',
+      sentence: 'Before the weekly sync starts, please share a clear _____ with the team.',
+      translation: 'Перед началом еженедельного созвона поделись чёткой повесткой с командой.',
+      options: ['agenda', 'luggage', 'strain', 'recipe'],
+      correctIndex: 0,
+      ruleExplanation: 'Agenda — повестка дня или план обсуждения на рабочей встрече.'
+    },
+    {
+      id: 'vwm-q2',
+      sentence: 'Despite the unexpected scope change, the squad managed to _____ the tight deadline.',
+      translation: 'Несмотря на неожиданное изменение объёма, команда сумела уложиться в жёсткий дедлайн.',
+      options: ['close', 'meet', 'do', 'play'],
+      correctIndex: 1,
+      ruleExplanation: 'Уложиться в срок — устойчивая коллокация meet a deadline.'
+    },
+    {
+      id: 'vwm-q3',
+      sentence: 'Our tech lead gave me very constructive _____ during the performance review.',
+      translation: 'Наш техлид дал мне очень конструктивную обратную связь на ревью.',
+      options: ['feedbacks', 'a feedback', 'feedback', 'an agenda'],
+      correctIndex: 2,
+      ruleExplanation: 'Feedback — неисчисляемое существительное: без артикля a и без окончания -s.'
+    },
+    {
+      id: 'vwm-q4',
+      sentence: 'Remember to _____ with the stakeholders right after Friday demo.',
+      translation: 'Не забудь вернуться с апдейтом к стейкхолдерам сразу после пятничного демо.',
+      options: ['follow up', 'warm up', 'check into', 'simmer down'],
+      correctIndex: 0,
+      ruleExplanation: 'Follow up — повторно связаться, отправить итоги или уточнить статус задачи.'
+    }
+  ],
+  'vocab-emotions-mindset': [
+    {
+      id: 'vem-q1',
+      sentence: 'Whenever I feel _____ by too many tasks, a five-minute walk helps me reset.',
+      translation: 'Когда я чувствую себя перегруженным задачами, пятиминутная прогулка помогает перезагрузиться.',
+      options: ['overwhelming', 'overwhelmed', 'overthink', 'suppressing'],
+      correctIndex: 1,
+      ruleExplanation: 'Для описания чувства человека используется причастие на -ed (overwhelmed), а -ing — для самой задачи.'
+    },
+    {
+      id: 'vem-q2',
+      sentence: 'Stepping back for a moment helps you regain perspective and _____ a rational decision.',
+      translation: 'Шаг назад на минуту помогает вернуть взгляд со стороны и принять взвешенное решение.',
+      options: ['do', 'make', 'go', 'play'],
+      correctIndex: 1,
+      ruleExplanation: 'Принимать решение — строго устойчивое сочетание make a decision.'
+    },
+    {
+      id: 'vem-q3',
+      sentence: 'Emotional _____ helps people turn difficult setbacks into practical lessons.',
+      translation: 'Эмоциональная стойкость помогает превращать сложные неудачи в практические уроки.',
+      options: ['resilience', 'fatigue', 'latency', 'agenda'],
+      correctIndex: 0,
+      ruleExplanation: 'Resilience — психологическая устойчивость и способность восстанавливаться после трудностей.'
+    },
+    {
+      id: 'vem-q4',
+      sentence: 'Constant _____ over minor choices quickly drains your mental energy.',
+      translation: 'Постоянное накручивание из-за мелких решений быстро истощает ментальную энергию.',
+      options: ['overthinking', 'commuting', 'simmering', 'stretching'],
+      correctIndex: 0,
+      ruleExplanation: 'Overthinking — чрезмерное обдумывание и прокручивание тревожных мыслей.'
+    }
+  ],
+  'ef-1a-present-state': [
+    {
+      id: 'ef1a-q1',
+      sentence: 'This homemade soup _____ wonderful right now — let us serve dinner!',
+      translation: 'Этот домашний суп чудесно пахнет прямо сейчас — давай подавать ужин!',
+      options: ['is smelling', 'smells', 'smelling', 'has smelling'],
+      correctIndex: 1,
+      ruleExplanation: 'Smell в значении «пахнуть» — глагол состояния (non-action), поэтому даже с right now ставится Present Simple.'
+    },
+    {
+      id: 'ef1a-q2',
+      sentence: 'I usually cook simple meals, but tonight we _____ a spicy Thai recipe.',
+      translation: 'Обычно я готовлю простые блюда, но сегодня вечером мы пробуем острый тайский рецепт.',
+      options: ['try', 'are trying', 'tries', 'have try'],
+      correctIndex: 1,
+      ruleExplanation: 'Временное действие сегодня вечером («tonight») требует Present Continuous (are trying).'
+    },
+    {
+      id: 'ef1a-q3',
+      sentence: 'She has two sisters in Madrid, and right now she _____ lunch with them.',
+      translation: 'У неё две сестры в Мадриде, и прямо сейчас она обедает с ними.',
+      options: ['has', 'is having', 'having', 'does have'],
+      correctIndex: 1,
+      ruleExplanation: 'Have lunch — это действие (action verb), поэтому в момент речи используется Present Continuous (is having).'
+    },
+    {
+      id: 'ef1a-q4',
+      sentence: 'I _____ a strong cup of coffee right now because I slept only five hours.',
+      translation: 'Мне сейчас нужна чашка крепкого кофе, потому что я спал всего пять часов.',
+      options: ['am needing', 'need', 'needs', 'am need'],
+      correctIndex: 1,
+      ruleExplanation: 'Need — глагол состояния (non-action verb) и не употребляется в форме Continuous.'
+    }
+  ],
+  'ef-2b-pres-perf-cont': [
+    {
+      id: 'ef2b-q1',
+      sentence: 'How long _____ you been saving money for your summer trip?',
+      translation: 'Как давно ты копишь деньги на летнюю поездку?',
+      options: ['are', 'do', 'have', 'did'],
+      correctIndex: 2,
+      ruleExplanation: 'Вопрос о длительности действия с прошлого до настоящего строится в Present Perfect Continuous: How long have you been + V-ing?'
+    },
+    {
+      id: 'ef2b-q2',
+      sentence: 'We _____ each other for six years and still live in the same district.',
+      translation: 'Мы знаем друг друга уже шесть лет и до сих пор живём в одном районе.',
+      options: ['have been knowing', 'are knowing', 'have known', 'know'],
+      correctIndex: 2,
+      ruleExplanation: 'Know — глагол состояния (non-action), поэтому с for/since используется Present Perfect Simple (have known).'
+    },
+    {
+      id: 'ef2b-q3',
+      sentence: 'She looks exhausted because she _____ in the pouring rain for forty minutes.',
+      translation: 'Она выглядит измотанной, потому что бегала под проливным дождём сорок минут.',
+      options: ['has been running', 'is running', 'ran', 'runs'],
+      correctIndex: 0,
+      ruleExplanation: 'Недавний длительный процесс, объясняющий видимый результат сейчас («looks exhausted»), требует Present Perfect Continuous.'
+    },
+    {
+      id: 'ef2b-q4',
+      sentence: 'They have been living in that bright apartment _____ last autumn.',
+      translation: 'Они живут в той светлой квартире с прошлой осени.',
+      options: ['for', 'since', 'during', 'from'],
+      correctIndex: 1,
+      ruleExplanation: 'С точкой начала в прошлом («last autumn») всегда используется предлог since.'
+    }
+  ],
+  'ef-3a-comparatives': [
+    {
+      id: 'ef3a-q1',
+      sentence: 'Taking the high-speed train is _____ faster than driving during rush hour.',
+      translation: 'Ехать на скоростном поезде намного быстрее, чем на машине в час пик.',
+      options: ['more', 'much', 'very', 'most'],
+      correctIndex: 1,
+      ruleExplanation: 'Перед сравнительной степенью (-er) для усиления используется much / far / a lot, а не more или very.'
+    },
+    {
+      id: 'ef3a-q2',
+      sentence: 'Cycling to the city center is not _____ expensive as taking a taxi.',
+      translation: 'Езда на велосипеде в центр не такая дорогая, как поездка на такси.',
+      options: ['so much', 'more', 'as', 'than'],
+      correctIndex: 2,
+      ruleExplanation: 'Конструкция сравнения равенства/неравенства: not as + прилагательное + as.'
+    },
+    {
+      id: 'ef3a-q3',
+      sentence: 'This is the most reliable electric scooter I _____ ever ridden.',
+      translation: 'Это самый надёжный электросамокат, на котором я когда-либо ездил.',
+      options: ['did', 'have', 'am', 'was'],
+      correctIndex: 1,
+      ruleExplanation: 'Превосходная степень часто сочетается с Present Perfect + ever (I have ever ridden).'
+    },
+    {
+      id: 'ef3a-q4',
+      sentence: 'The metro is often the quickest way to travel _____ the city.',
+      translation: 'Метро часто является самым быстрым способом передвижения в городе.',
+      options: ['of', 'from', 'in', 'by'],
+      correctIndex: 2,
+      ruleExplanation: 'После превосходной степени с местами и группами (city, world, class) используется предлог in.'
+    }
+  ],
+  'ef-4a-obligation-modals': [
+    {
+      id: 'ef4a-q1',
+      sentence: 'You _____ use your phone during the final exam — it is strictly forbidden.',
+      translation: 'Вам запрещено пользоваться телефоном во время экзамена — это строго запрещено.',
+      options: ['do not have to', 'must not', 'need not', 'did not have to'],
+      correctIndex: 1,
+      ruleExplanation: 'Строгий запрет («нельзя!») выражается через must not (mustn’t).'
+    },
+    {
+      id: 'ef4a-q2',
+      sentence: 'You _____ bring a dictionary to the test because one is already provided.',
+      translation: 'Вам не обязательно приносить словарь на тест, потому что его уже выдают.',
+      options: ['must not', 'do not have to', 'should not', 'cannot'],
+      correctIndex: 1,
+      ruleExplanation: 'Отсутствие необходимости («не обязательно») выражается через do not have to.'
+    },
+    {
+      id: 'ef4a-q3',
+      sentence: 'Yesterday evening I _____ stay late at the office to finish the report.',
+      translation: 'Вчера вечером мне пришлось задержаться в офисе, чтобы закончить отчёт.',
+      options: ['must', 'had to', 'should', 'have to'],
+      correctIndex: 1,
+      ruleExplanation: 'У модального must нет прошедшего времени — для обязанности в прошлом всегда используется had to.'
+    },
+    {
+      id: 'ef4a-q4',
+      sentence: 'You really _____ apologize for interrupting her phone call.',
+      translation: 'Тебе действительно следует извиниться за то, что прервал её звонок.',
+      options: ['should to', 'ought to', 'must to', 'have'],
+      correctIndex: 1,
+      ruleExplanation: 'Для совета используется ought to + V1 или should + V1 (без to).'
+    }
+  ],
+  'ef-4b-ability-modals': [
+    {
+      id: 'ef4b-q1',
+      sentence: 'After regular practice, you _____ speak smoothly for two full minutes.',
+      translation: 'После регулярной практики ты сможешь говорить плавно целых две минуты.',
+      options: ['will can', 'will be able to', 'can to', 'are could'],
+      correctIndex: 1,
+      ruleExplanation: 'В будущем времени вместо can всегда используется will be able to (никогда will can!).'
+    },
+    {
+      id: 'ef4b-q2',
+      sentence: 'I have never _____ play the violin well, even after years of lessons.',
+      translation: 'Я никогда не умел хорошо играть на скрипке, даже после лет занятий.',
+      options: ['could', 'can', 'been able to', 'able to'],
+      correctIndex: 2,
+      ruleExplanation: 'В Present Perfect для способности используется форма have/has been able to.'
+    },
+    {
+      id: 'ef4b-q3',
+      sentence: 'Although the waves were high yesterday, she _____ finish the open water race.',
+      translation: 'Хотя вчера были высокие волны, она сумела завершить заплыв на открытой воде.',
+      options: ['could', 'was able to', 'can', 'has could'],
+      correctIndex: 1,
+      ruleExplanation: 'Для конкретного разового успеха в прошлом в утверждении используется was/were able to (или managed to), а не could.'
+    },
+    {
+      id: 'ef4b-q4',
+      sentence: 'I would love _____ play acoustic guitar chords around a campfire.',
+      translation: 'Мне бы очень хотелось уметь играть аккорды на акустической гитаре у костра.',
+      options: ['to can', 'to be able to', 'being able to', 'could'],
+      correctIndex: 1,
+      ruleExplanation: 'После would love требуется инфинитив с to → to be able to.'
+    }
+  ],
+  'ef-5a-narrative-tenses': [
+    {
+      id: 'ef5a-q1',
+      sentence: 'While we were walking to the stadium, I suddenly realized I _____ the tickets at home.',
+      translation: 'Пока мы шли к стадиону, я внезапно понял, что оставил билеты дома.',
+      options: ['left', 'was leaving', 'had left', 'have left'],
+      correctIndex: 2,
+      ruleExplanation: 'Действие произошло РАНЬШЕ другого момента в прошлом (realized) → Past Perfect (had left).'
+    },
+    {
+      id: 'ef5a-q2',
+      sentence: 'It _____ heavily when we stepped outside the train station.',
+      translation: 'Шёл сильный дождь, когда мы вышли из здания вокзала.',
+      options: ['rained', 'was raining', 'had rained', 'rains'],
+      correctIndex: 1,
+      ruleExplanation: 'Для фонового длительного процесса в истории используется Past Continuous (was raining).'
+    },
+    {
+      id: 'ef5a-q3',
+      sentence: 'By the time the rescue train arrived, passengers _____ already waited for two hours.',
+      translation: 'К тому моменту как прибыл резервный поезд, пассажиры уже прождали два часа.',
+      options: ['have', 'had', 'were', 'did'],
+      correctIndex: 1,
+      ruleExplanation: 'С маркером «By the time + Past Simple» для предшествующего действия нужен Past Perfect (had waited).'
+    },
+    {
+      id: 'ef5a-q4',
+      sentence: 'The players were celebrating because their captain _____ the winning goal.',
+      translation: 'Игроки праздновали, потому что их капитан забил победный гол.',
+      options: ['had scored', 'was scoring', 'scores', 'has scored'],
+      correctIndex: 0,
+      ruleExplanation: 'Гол был забит до начала празднования в прошлом → Past Perfect (had scored).'
+    }
+  ],
+  'ef-5b-used-to-habits': [
+    {
+      id: 'ef5b-q1',
+      sentence: 'I _____ live in a tiny dormitory, but now I rent a quiet flat.',
+      translation: 'Раньше я жил в крошечном общежитии, но теперь снимаю тихую квартиру.',
+      options: ['usually', 'used to', 'use to', 'am used'],
+      correctIndex: 1,
+      ruleExplanation: 'Прошлое состояние или привычка, которых больше нет, выражаются через used to + V1.'
+    },
+    {
+      id: 'ef5b-q2',
+      sentence: 'She did not _____ enjoy running outdoors in winter.',
+      translation: 'Раньше ей не нравилось бегать на улице зимой.',
+      options: ['used to', 'use to', 'usually', 'using to'],
+      correctIndex: 1,
+      ruleExplanation: 'В отрицании с did not окончание -d убирается: did not use to.'
+    },
+    {
+      id: 'ef5b-q3',
+      sentence: 'Nowadays I _____ walk twenty minutes to the university every morning.',
+      translation: 'Теперь я обычно иду пешком двадцать минут до университета каждое утро.',
+      options: ['use to', 'used to', 'usually', 'was using to'],
+      correctIndex: 2,
+      ruleExplanation: 'Для привычек в НАСТОЯЩЕМ времени используется Present Simple + usually (used to — только для прошлого!).'
+    },
+    {
+      id: 'ef5b-q4',
+      sentence: '_____ you use to play board games with your cousins every winter?',
+      translation: 'Ты раньше играл в настольные игры с двоюродными братьями каждую зиму?',
+      options: ['Do', 'Were', 'Did', 'Have'],
+      correctIndex: 2,
+      ruleExplanation: 'Вопрос о прошлых привычках строится через Did + subject + use to + V1?'
+    }
+  ],
+  'ef-1b-family-personality': [
+    {
+      id: 'ef1b-q1',
+      sentence: 'Try not to get _____ when the queue moves slowly — stay calm.',
+      translation: 'Старайся не становиться нетерпеливым, когда очередь движется медленно.',
+      options: ['unpatient', 'impatient', 'dispatient', 'inpatient'],
+      correctIndex: 1,
+      ruleExplanation: 'Перед прилагательными на p/m используется отрицательная приставка im- (impatient, immature).'
+    },
+    {
+      id: 'ef1b-q2',
+      sentence: 'My sister is very _____ with money and never buys things she cannot afford.',
+      translation: 'Моя сестра очень рассудительна в деньгах и никогда не покупает то, что не по карману.',
+      options: ['sensitive', 'sensible', 'spoilt', 'moody'],
+      correctIndex: 1,
+      ruleExplanation: 'Рассудительный и здравомыслящий — sensible (а sensitive значит чуткий/ранимый).'
+    },
+    {
+      id: 'ef1b-q3',
+      sentence: 'Being _____ or dishonest makes working in a team really difficult.',
+      translation: 'Неорганизованность или нечестность сильно затрудняют работу в команде.',
+      options: ['unorganized', 'disorganized', 'imorganized', 'irorganized'],
+      correctIndex: 1,
+      ruleExplanation: 'Стандартная отрицательная приставка для organized и honest — dis- (disorganized, dishonest).'
+    },
+    {
+      id: 'ef1b-q4',
+      sentence: 'He is genuinely _____ — if he promises to help, you can always count on him.',
+      translation: 'Он по-настоящему надёжный — если пообещает помочь, на него всегда можно положиться.',
+      options: ['stubborn', 'selfish', 'reliable', 'jealous'],
+      correctIndex: 2,
+      ruleExplanation: 'Reliable означает «надёжный, тот, на кого можно положиться».'
+    }
+  ],
+  'ef-2a-money': [
+    {
+      id: 'ef2a-q1',
+      sentence: 'Could you _____ me twenty pounds until Friday? I left my card at home.',
+      translation: 'Не мог бы ты одолжить мне двадцать фунтов до пятницы? Я забыл карту дома.',
+      options: ['borrow', 'lend', 'owe', 'afford'],
+      correctIndex: 1,
+      ruleExplanation: 'Давать в долг кому-то — lend (lend me £20); брать в долг у кого-то — borrow (borrow £20 from you).'
+    },
+    {
+      id: 'ef2a-q2',
+      sentence: 'I cannot afford _____ money on expensive gadgets right now.',
+      translation: 'Я не могу позволить себе тратить деньги впустую на дорогие гаджеты сейчас.',
+      options: ['wasting', 'to waste', 'waste', 'wasted'],
+      correctIndex: 1,
+      ruleExplanation: 'После глагола afford всегда используется инфинитив с to (afford to buy / afford to waste).'
+    },
+    {
+      id: 'ef2a-q3',
+      sentence: 'Try not to waste too much money _____ takeaways every week.',
+      translation: 'Старайся не тратить слишком много денег впустую на еду навынос каждую неделю.',
+      options: ['for', 'at', 'on', 'in'],
+      correctIndex: 2,
+      ruleExplanation: 'Глаголы spend и waste всегда сочетаются с предлогом on (spend/waste money on).'
+    },
+    {
+      id: 'ef2a-q4',
+      sentence: 'After getting a raise, they decided to _____ on a relaxing seaside weekend.',
+      translation: 'После повышения они решили раскошелиться на спокойные выходные у моря.',
+      options: ['splash out', 'pay back', 'live off', 'owe'],
+      correctIndex: 0,
+      ruleExplanation: 'Splash out on — живое выражение Band 7+, означающее «раскошелиться на что-то приятное».'
+    }
+  ],
+  'ef-2b-strong-adjectives': [
+    {
+      id: 'ef2b-v-q1',
+      sentence: 'After hiking for nine hours in the wind, we felt _____ exhausted.',
+      translation: 'После девятичасового похода на ветру мы чувствовали себя совершенно измотанными.',
+      options: ['very', 'completely', 'a bit', 'slightly'],
+      correctIndex: 1,
+      ruleExplanation: 'С сильными прилагательными (exhausted, furious, packed) НЕ ставится very — используйте completely / absolutely / really.'
+    },
+    {
+      id: 'ef2b-v-q2',
+      sentence: 'The central subway platform was totally _____ during morning rush hour.',
+      translation: 'Центральная платформа метро была битком забита в утренний час пик.',
+      options: ['tiny', 'packed', 'starving', 'hilarious'],
+      correctIndex: 1,
+      ruleExplanation: 'Packed — сильное прилагательное со значением «битком набитый» (вместо very crowded).'
+    },
+    {
+      id: 'ef2b-v-q3',
+      sentence: 'The driver was absolutely _____ when a van blocked the narrow lane.',
+      translation: 'Водитель был в полной ярости, когда фургон перекрыл узкую полосу.',
+      options: ['furious', 'angry', 'freezing', 'tiny'],
+      correctIndex: 0,
+      ruleExplanation: 'После absolutely требуется сильное прилагательное: furious (= very angry), а не обычное angry.'
+    },
+    {
+      id: 'ef2b-v-q4',
+      sentence: 'We skipped lunch completely and by six oclock we were absolutely _____.',
+      translation: 'Мы полностью пропустили обед и к шести часам умирали с голоду.',
+      options: ['hungry', 'starving', 'boiling', 'filthy'],
+      correctIndex: 1,
+      ruleExplanation: 'Starving — сильный эквивалент «very hungry».'
+    }
+  ],
+  'ef-3a-transport': [
+    {
+      id: 'ef3a-v-q1',
+      sentence: 'We _____ before sunrise to avoid the heavy traffic jam on the motorway.',
+      translation: 'Мы выехали до рассвета, чтобы избежать плотной пробки на автомагистрали.',
+      options: ['set off', 'dropped off', 'ended up', 'picked up'],
+      correctIndex: 0,
+      ruleExplanation: 'Set off означает «выехать, отправиться в путь».'
+    },
+    {
+      id: 'ef3a-v-q2',
+      sentence: 'My friend offered to _____ from the train station before the rain started.',
+      translation: 'Мой друг предложил забрать меня с вокзала до того, как начался дождь.',
+      options: ['pick up me', 'pick me up', 'set me off', 'watch me out'],
+      correctIndex: 1,
+      ruleExplanation: 'В разделяемом фразовом глаголе pick up местоимение me всегда стоит внутри: pick me up.'
+    },
+    {
+      id: 'ef3a-v-q3',
+      sentence: '_____ cyclists in the cycle lane before opening your car door!',
+      translation: 'Остерегайся велосипедистов на велодорожке, прежде чем открывать дверь машины!',
+      options: ['Watch out for', 'Drop off', 'Run out of', 'Set off for'],
+      correctIndex: 0,
+      ruleExplanation: 'Watch out for + существительное означает «остерегаться / следить за опасностью».'
+    },
+    {
+      id: 'ef3a-v-q4',
+      sentence: 'To save money on fuel, she commutes to the airport _____ coach.',
+      translation: 'Чтобы экономить на бензине, она ездит в аэропорт на междугороднем автобусе.',
+      options: ['by a', 'by', 'in a', 'with'],
+      correctIndex: 1,
+      ruleExplanation: 'После предлога by с видами транспорта артикль не ставится: by coach, by train, by car.'
+    }
+  ],
+  'ef-3b-dependent-prepositions': [
+    {
+      id: 'ef3b-v-q1',
+      sentence: 'Our final test score depends _____ steady daily practice.',
+      translation: 'Наш результат итогового теста зависит от регулярной ежедневной практики.',
+      options: ['from', 'of', 'on', 'in'],
+      correctIndex: 2,
+      ruleExplanation: 'Устойчивый предлог после depend — всегда on (depend on, не from!).'
+    },
+    {
+      id: 'ef3b-v-q2',
+      sentence: 'Students who read widely are usually very good _____ writing articles.',
+      translation: 'Студенты, которые много читают, обычно очень хорошо пишут статьи.',
+      options: ['in', 'at', 'on', 'for'],
+      correctIndex: 1,
+      ruleExplanation: 'Способность к навыку всегда строится с предлогом at + V-ing: good at writing.'
+    },
+    {
+      id: 'ef3b-v-q3',
+      sentence: 'She apologized _____ arriving ten minutes late to the speaking test.',
+      translation: 'Она извинилась за опоздание на десять минут на устный тест.',
+      options: ['about', 'for', 'of', 'to'],
+      correctIndex: 1,
+      ruleExplanation: 'Извиняться за что-то — apologize for + V-ing.'
+    },
+    {
+      id: 'ef3b-v-q4',
+      sentence: 'He is really proud _____ his younger sister for winning the scholarship.',
+      translation: 'Он по-настоящему гордится младшей сестрой за получение стипендии.',
+      options: ['with', 'for', 'of', 'about'],
+      correctIndex: 2,
+      ruleExplanation: 'Гордиться кем-то или чем-то — proud of.'
+    }
+  ],
+  'ef-4a-phone-language': [
+    {
+      id: 'ef4a-v-q1',
+      sentence: 'I tried to call him twice, but the line was _____ so I left a voicemail.',
+      translation: 'Я пытался позвонить ему дважды, но линия была занята, поэтому оставил голосовое.',
+      options: ['engaged', 'hung up', 'dialed', 'silent'],
+      correctIndex: 0,
+      ruleExplanation: 'The line is engaged (или busy) означает «телефонная линия занята».'
+    },
+    {
+      id: 'ef4a-v-q2',
+      sentence: 'The signal disappeared inside the tunnel and we suddenly got _____.',
+      translation: 'Сигнал пропал внутри тоннеля, и нас внезапно разъединило.',
+      options: ['hung up', 'cut off', 'called back', 'dialed in'],
+      correctIndex: 1,
+      ruleExplanation: 'Get cut off означает обрыв телефонной связи (а hang up — самому повесить трубку).'
+    },
+    {
+      id: 'ef4a-v-q3',
+      sentence: 'I am in a seminar right now — could I _____ in twenty minutes?',
+      translation: 'Я сейчас на семинаре — можно я перезвоню тебе через двадцать минут?',
+      options: ['call back you', 'call you back', 'hang you up', 'cut you off'],
+      correctIndex: 1,
+      ruleExplanation: 'Местоимение you ставится между call и back: call you back.'
+    },
+    {
+      id: 'ef4a-v-q4',
+      sentence: 'It is really rude to _____ abruptly without saying goodbye first.',
+      translation: 'Очень грубо резко бросать трубку, не попрощавшись сначала.',
+      options: ['hang up', 'dial up', 'leave voicemail', 'put on hold'],
+      correctIndex: 0,
+      ruleExplanation: 'Hang up означает «повесить / бросить трубку».'
+    }
+  ],
+  'ef-4b-ed-ing-adjectives': [
+    {
+      id: 'ef4b-v-q1',
+      sentence: 'Students often feel _____ when an explanation seems too confusing.',
+      translation: 'Студенты часто чувствуют досаду, когда объяснение кажется слишком запутанным.',
+      options: ['frustrating', 'frustrated', 'confuse', 'boring'],
+      correctIndex: 1,
+      ruleExplanation: 'Эмоция, которую испытывает человек, передаётся прилагательным на -ed (frustrated).'
+    },
+    {
+      id: 'ef4b-v-q2',
+      sentence: 'That slow, one-sided football match felt deeply _____ for the fans.',
+      translation: 'Тот медленный односторонний футбольный матч показался фанатам очень разочаровывающим.',
+      options: ['disappointed', 'disappointing', 'bored', 'embarrassed'],
+      correctIndex: 1,
+      ruleExplanation: 'Матч является причиной эмоции, поэтому нужно прилагательное на -ing (disappointing).'
+    },
+    {
+      id: 'ef4b-v-q3',
+      sentence: 'I was really _____ after forgetting his name in front of the whole group.',
+      translation: 'Мне было очень неловко после того, как я забыл его имя перед всей группой.',
+      options: ['embarrassing', 'embarrassed', 'tiring', 'exciting'],
+      correctIndex: 1,
+      ruleExplanation: 'Чувство смущения у человека выражается через -ed: I was embarrassed.'
+    },
+    {
+      id: 'ef4b-v-q4',
+      sentence: 'After a ten-hour flight without sleep, the journey felt truly _____.',
+      translation: 'После десятичасового перелёта без сна поездка показалась по-настоящему утомительной.',
+      options: ['tired', 'tiring', 'bored', 'amazed'],
+      correctIndex: 1,
+      ruleExplanation: 'Поездка вызывает усталость → прилагательное на -ing (tiring).'
+    }
+  ],
+  'ef-5b-relationships': [
+    {
+      id: 'ef5b-v-q1',
+      sentence: 'My flatmate and I _____ really well because we share the same humor.',
+      translation: 'Мы с соседом отлично ладим, потому что у нас одинаковое чувство юмора.',
+      options: ['get on', 'fall out', 'break up', 'lose touch'],
+      correctIndex: 0,
+      ruleExplanation: 'Get on well (with someone) означает «отлично ладить».'
+    },
+    {
+      id: 'ef5b-v-q2',
+      sentence: 'We met at university and quickly realized we had a lot _____.',
+      translation: 'Мы познакомились в университете и быстро поняли, что у нас много общего.',
+      options: ['on touch', 'in common', 'out well', 'for sure'],
+      correctIndex: 1,
+      ruleExplanation: 'Устойчивое выражение «иметь много общего» — have a lot in common.'
+    },
+    {
+      id: 'ef5b-v-q3',
+      sentence: 'Even after moving abroad, close friends try hard not to _____ touch.',
+      translation: 'Даже после переезда за границу близкие друзья стараются не потерять связь.',
+      options: ['miss', 'drop', 'lose', 'fall'],
+      correctIndex: 2,
+      ruleExplanation: 'Потерять связь — lose touch (антоним — keep in touch).'
+    },
+    {
+      id: 'ef5b-v-q4',
+      sentence: 'They _____ over a silly misunderstanding, but made up the next day.',
+      translation: 'Они поссорились из-за глупого недоразумения, но помирились на следующий день.',
+      options: ['got to know', 'fell out', 'kept in touch', 'got on'],
+      correctIndex: 1,
+      ruleExplanation: 'Fall out (over something) означает «поссориться», а make up — «помириться».'
+    }
   ]
 }
 

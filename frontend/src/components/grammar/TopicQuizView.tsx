@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { CheckCircle2, XCircle, ArrowRight, Sparkles, BookOpen, SkipForward, ArrowLeft, Languages } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { CheckCircle2, XCircle, ArrowRight, Sparkles, BookOpen, SkipForward, ArrowLeft, Languages, FileText } from 'lucide-react'
 import type { LessonData } from '../../types'
 import { QUIZ_BANKS, DEFAULT_QUIZ_QUESTIONS } from '../../data/quizBanks'
 import { WordPopover } from '../typing/WordPopover'
@@ -12,13 +12,15 @@ interface TopicQuizViewProps {
   onComplete: (quizScore: { correct: number; total: number }) => void
   onSkip: () => void
   onBack?: () => void
+  onOpenCheatSheet?: () => void
 }
 
 export const TopicQuizView: React.FC<TopicQuizViewProps> = ({
   lesson,
   onComplete,
   onSkip,
-  onBack
+  onBack,
+  onOpenCheatSheet
 }) => {
   const questions = QUIZ_BANKS[lesson.id] || DEFAULT_QUIZ_QUESTIONS
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -28,6 +30,18 @@ export const TopicQuizView: React.FC<TopicQuizViewProps> = ({
   const [isQuizFinished, setIsQuizFinished] = useState(false)
 
   const { selectedWord, handleTextSelection, selectWord, clearSelectedWord } = useWordSelection()
+
+  useEffect(() => {
+    if (!onOpenCheatSheet) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey && (e.key.toLowerCase() === 'h' || e.code === 'KeyH')) {
+        e.preventDefault()
+        onOpenCheatSheet()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onOpenCheatSheet])
 
   const currentQ = questions[currentIndex]
 
@@ -133,15 +147,28 @@ export const TopicQuizView: React.FC<TopicQuizViewProps> = ({
           </div>
         </div>
 
-        <button
-          onClick={onSkip}
-          className="text-xs text-slate-400 hover:text-slate-200 flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] transition cursor-pointer"
-          title="Пропустить тест"
-          data-testid="skip-quiz-btn"
-        >
-          <span>Пропустить</span>
-          <SkipForward className="w-3.5 h-3.5" />
-        </button>
+        <div className="flex items-center gap-2">
+          {onOpenCheatSheet && (
+            <button
+              onClick={onOpenCheatSheet}
+              className="text-xs text-amber-300 hover:text-amber-200 flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/30 transition cursor-pointer font-semibold"
+              title="Открыть шпору по теме (Alt+H)"
+              data-testid="quiz-cheatsheet-btn"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Шпора</span>
+            </button>
+          )}
+          <button
+            onClick={onSkip}
+            className="text-xs text-slate-400 hover:text-slate-200 flex items-center space-x-1 px-3 py-1.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] transition cursor-pointer"
+            title="Пропустить тест"
+            data-testid="skip-quiz-btn"
+          >
+            <span>Пропустить</span>
+            <SkipForward className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
 
       {!isQuizFinished ? (

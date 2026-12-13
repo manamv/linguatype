@@ -295,6 +295,47 @@ html[data-theme="nordic-light"] .theme-app-shell [class*="bg-sky-400"] {
   color: #0f172a !important;
 }
 
-html[data-theme="nordic-light"] .theme-app-shell [class*="bg-purple-500"] {
+html[data-theme="nordic-light"] .theme-app-shell [class*="bg-purple-500"]:not([class*="bg-purple-500/"]) {
   color: #ffffff !important;
+}
+
+html[data-theme="nordic-light"] .theme-app-shell [class*="bg-purple-500/"] {
+  color: #5b21b6 !important;
+}
+
+/* Ensure modals, drawers, and highlighted marks remain high-contrast in Nordic Daylight */
+html[data-theme="nordic-light"] .theme-app-shell mark {
+  background-color: rgba(14, 165, 233, 0.16) !important;
+  color: #0369a1 !important;
+  border-color: rgba(14, 165, 233, 0.4) !important;
+}
+
+html[data-theme="nordic-light"] .theme-app-shell aside[role="dialog"] {
+  background-color: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  box-shadow: -8px 0 32px -12px rgba(15, 23, 42, 0.2) !important;
+}
+
+/* Clean print / PDF styling for Cheat Sheets Hub */
+@media print {
+  body,
+  .theme-app-shell {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .cheatsheet-print-card {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .cheatsheet-print-card * {
+    color: #0f172a !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
 }

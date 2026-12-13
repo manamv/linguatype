@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
-import { Volume2, VolumeX, Pause, Play, RotateCcw, AlertCircle, Timer, Headphones, Eye, EyeOff, ArrowLeft, Flame, Maximize2, Minimize2 } from 'lucide-react'
+import { Volume2, VolumeX, Pause, Play, RotateCcw, AlertCircle, Timer, Headphones, Eye, EyeOff, ArrowLeft, Flame, Maximize2, Minimize2, FileText } from 'lucide-react'
 import type { LessonData, SessionStats } from '../../types'
 import { VirtualKeyboard } from '../keyboard/VirtualKeyboard'
 import { WordPopover } from './WordPopover'
@@ -15,6 +15,19 @@ interface TypingEngineProps {
   onBack?: () => void
   zenMode?: boolean
   onToggleZenMode?: () => void
+  onOpenCheatSheet?: () => void
+  isCheatSheetOpen?: boolean
+  isCheatSheetPinned?: boolean
+  onCloseCheatSheet?: () => void
+}
+
+// Format stopwatch ms as MM:SS.s
+function formatStopwatch(ms: number): string {
+  const totalSeconds = Math.floor(ms / 1000)
+  const tenths = Math.floor((ms % 1000) / 100)
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${tenths}`
 }
 
 export const TypingEngine: React.FC<TypingEngineProps> = ({
@@ -22,7 +35,11 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
   onFinish,
   onBack,
   zenMode = false,
-  onToggleZenMode
+  onToggleZenMode,
+  onOpenCheatSheet,
+  isCheatSheetOpen = false,
+  isCheatSheetPinned = false,
+  onCloseCheatSheet
 }) => {
   const [currentSentenceIndex, setCurrentSentenceIndex] = useState(0)
   const [typedChars, setTypedChars] = useState<string>('')
@@ -57,7 +74,10 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
   const rateMenuRef = useRef<HTMLDivElement>(null)
   const stopwatchDisplayRef = useRef<HTMLSpanElement>(null)
   const typedCharsRef = useRef(typedChars)
-  typedCharsRef.current = typedChars
+
+  useEffect(() => {
+    typedCharsRef.current = typedChars
+  }, [typedChars])
 
   // Close rate dropdown menu on click outside
   useEffect(() => {
@@ -95,35 +115,26 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
     }
   }, [wordByWordMode, currentSentenceIndex, speechRate, targetText, typedChars.length, targetWords])
 
-  // Format stopwatch ms as MM:SS.s
-  const formatStopwatch = (ms: number): string => {
-    const totalSeconds = Math.floor(ms / 1000)
-    const tenths = Math.floor((ms % 1000) / 100)
-    const minutes = Math.floor(totalSeconds / 60)
-    const seconds = totalSeconds % 60
-    return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${tenths}`
-  }
-
   // Play audio for full sentence
   const handlePronounce = useCallback(() => {
     soundService.speakText(targetText, speechRate)
   }, [targetText, speechRate])
 
   // Calculate live WPM
-  const calculateWpm = (): number => {
+  const calculateWpm = useCallback((): number => {
     if (!startTime) return 0
     const minutes = Math.max(0.05, (Date.now() - startTime) / 60000)
     const wordsTyped = typedChars.length / 5
     return Math.round(wordsTyped / minutes)
-  }
+  }, [startTime, typedChars.length])
 
   // Calculate live accuracy
-  const calculateAccuracy = (): number => {
+  const calculateAccuracy = useCallback((): number => {
     const totalHits = typedChars.length + errorsCount
     if (totalHits === 0) return 100
     const acc = Math.max(0, ((totalHits - errorsCount) / totalHits) * 100)
     return Math.round(acc * 10) / 10
-  }
+  }, [typedChars.length, errorsCount])
 
   // Determine current active character for keyboard guidance
   const currentChar = typedChars.length < targetText.length
@@ -155,24 +166,45 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
       setIsSubmitting(false)
       submitLockRef.current = false
     }
-  }, [startTime, lesson.id, errorsCount, sessionWeakKeys, isSubmitting, onFinish])
+  }, [startTime, lesson.id, errorsCount, sessionWeakKeys, isSubmitting, onFinish, calculateWpm, calculateAccuracy])
 
   // Global keydown handler
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isSubmitting) return
 
-      // Escape toggles pause in both directions (pause and resume)
+      // Alt+H toggles the Cheat Sheet drawer without resetting typing progress
+      if (e.altKey && (e.key.toLowerCase() === 'h' || e.code === 'KeyH') && onOpenCheatSheet) {
+        e.preventDefault()
+        if (isCheatSheetOpen && onCloseCheatSheet) {
+          onCloseCheatSheet()
+        } else {
+          onOpenCheatSheet()
+        }
+        return
+      }
+
+      // Escape priority: close open Cheat Sheet first instead of pausing typing
       if (e.key === 'Escape') {
         e.preventDefault()
+        if (isCheatSheetOpen && onCloseCheatSheet) {
+          onCloseCheatSheet()
+          return
+        }
         setIsPaused(prev => !prev)
         return
       }
 
+      // Block typing behind an unpinned overlay drawer, allow typing when pinned on the side
+      if (isCheatSheetOpen && !isCheatSheetPinned) return
+
       if (isPaused) return
 
-      // Ignore functional modifier keys
+      // Ignore functional modifier keys or Alt/Ctrl/Meta combos
       if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta' || e.key === 'Tab') {
+        return
+      }
+      if (e.altKey || e.metaKey || (e.ctrlKey && e.key !== 'Backspace')) {
         return
       }
 
@@ -287,7 +319,11 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
     wordByWordMode,
     speechRate,
     handleCompleteLesson,
-    setSelectedWord
+    setSelectedWord,
+    onOpenCheatSheet,
+    isCheatSheetOpen,
+    isCheatSheetPinned,
+    onCloseCheatSheet
   ])
 
   const sentenceProgressPct = targetText.length > 0
@@ -470,6 +506,29 @@ export const TypingEngine: React.FC<TypingEngineProps> = ({
             <span className="hidden sm:inline">Текст:</span>
             <span>{isTextHidden ? 'СКРЫТ' : 'ВИДЕН'}</span>
           </button>
+
+          {/* Cheat Sheet Drawer Trigger (Alt+H) */}
+          {onOpenCheatSheet && (
+            <button
+              onClick={() => {
+                if (isCheatSheetOpen && onCloseCheatSheet) {
+                  onCloseCheatSheet()
+                } else {
+                  onOpenCheatSheet()
+                }
+              }}
+              className={`px-2 py-1 rounded-xl text-xs font-medium border transition cursor-pointer flex items-center space-x-1 ${
+                isCheatSheetOpen
+                  ? 'bg-amber-500/20 text-amber-200 border-amber-400/50 shadow-md shadow-amber-500/20 font-semibold'
+                  : 'bg-slate-800 text-amber-300 border-amber-500/25 hover:bg-amber-500/15 hover:text-amber-200'
+              }`}
+              title="Открыть шпору по теме (Alt+H)"
+              data-testid="typing-cheatsheet-btn"
+            >
+              <FileText className="w-3 h-3" />
+              <span className="hidden sm:inline">Шпора</span>
+            </button>
+          )}
 
           {/* Zen Focus Mode Toggle */}
           {onToggleZenMode && (

@@ -1,5 +1,5 @@
 # Spec-Kit Framework Configuration — Practice 8
-version: "1.0.0"
+version: "1.2.0"
 project: "LinguaType — Practice 8 (AI Frontend + Backend)"
 methodology: "Specification-Driven Development (SDD)"
 teams:
@@ -32,4 +32,4 @@ lifecycle:
     - name: "Implementation"
       description: "React client and ASP.NET Core backend developed strictly following the contract"
     - name: "Verification"
-      description: "15 client automated tests (Vitest + Testing Library) verifying contract compliance, double-submit protection, and 4 UI states"
+      description: "Automated Vitest + Testing Library suite verifying contract compliance, 22-topic study catalog integrity & JSON parity, guides/cheat sheets/memorizer interactions, full-song audio-aligned karaoke invariants, double-submit protection, and all 4 UI states"
